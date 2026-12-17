@@ -195,7 +195,7 @@ class AppGraph(val dataDirectory: File = defaultDataDirectory()) {
 
     companion object {
         /** Keep in step with `packageVersion` in app/build.gradle.kts. */
-        const val VERSION = "1.0.0"
+        const val VERSION = "1.1.4"
         private const val CONNECT_TIMEOUT_SECONDS = 10L
         private const val READ_TIMEOUT_SECONDS = 30L
 
