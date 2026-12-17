@@ -20,7 +20,6 @@ import kotlin.time.Duration
 /** What the profile shows while Flix plays: the song, its artists, its cover and its progress. */
 data class PresenceActivity(
     val track: Track,
-    val paused: Boolean,
     val position: Duration,
     val duration: Duration?,
 )
@@ -94,13 +93,9 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
     private fun activityJson(activity: PresenceActivity): String {
         val track = activity.track
         val now = System.currentTimeMillis()
-        val timestamps = if (activity.paused) {
-            ""
-        } else {
-            val start = now - activity.position.inWholeMilliseconds
-            val end = activity.duration?.let { total -> start + total.inWholeMilliseconds }
-            ""","timestamps":{"start":$start${end?.let { ""","end":$it""" } ?: ""}}"""
-        }
+        val start = now - activity.position.inWholeMilliseconds
+        val end = activity.duration?.let { total -> start + total.inWholeMilliseconds }
+        val timestamps = ""","timestamps":{"start":$start${end?.let { ""","end":$it""" } ?: ""}}"""
         val cover = track.largeArtworkUrl ?: track.artworkUrl
         val assets = buildString {
             append(""","assets":{"large_image":"${(cover ?: FALLBACK_IMAGE).escaped()}"""")
@@ -155,7 +150,7 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
 
 /**
  * Keeps the profile card in step with the player while [enabled] is on: a change of song,
- * pause/resume or a seek updates it; the ticking position alone does not.
+ * resume or a seek updates it; the ticking position alone does not. Paused clears it.
  */
 suspend fun RichPresence.follow(state: Flow<PlayerState>, enabled: Flow<Boolean>) {
     var shown: PresenceActivity? = null
@@ -163,18 +158,15 @@ suspend fun RichPresence.follow(state: Flow<PlayerState>, enabled: Flow<Boolean>
     combine(state, enabled.distinctUntilChanged()) { player, on -> player to on }.collect { (player, on) ->
         val track = player.current
         val playing = player.status == PlaybackStatus.Playing || player.status == PlaybackStatus.Buffering
-        val paused = player.status == PlaybackStatus.Paused
-        if (!on || track == null || !(playing || paused)) {
+        if (!on || track == null || !playing) {
             if (shown != null) update(null)
             shown = null
             return@collect
         }
         val start = System.currentTimeMillis() - player.position.inWholeMilliseconds
         val previous = shown
-        val changed = previous == null || previous.track.id != track.id || previous.paused != paused ||
-            (!paused && abs(start - shownStart) > SEEK_THRESHOLD_MILLIS)
-        if (changed) {
-            shown = PresenceActivity(track, paused, player.position, player.duration)
+        if (previous == null || previous.track.id != track.id || abs(start - shownStart) > SEEK_THRESHOLD_MILLIS) {
+            shown = PresenceActivity(track, player.position, player.duration)
             shownStart = start
             update(shown)
         }
