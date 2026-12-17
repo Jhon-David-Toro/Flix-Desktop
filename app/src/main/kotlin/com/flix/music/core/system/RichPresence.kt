@@ -140,7 +140,7 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
 
     companion object {
         /** The application id from the developer portal; blank turns the feature off. */
-        const val CLIENT_ID = ""
+        const val CLIENT_ID = "1582973442125209622"
         private const val TAG = "RichPresence"
         private const val FALLBACK_IMAGE = "flix"
         private const val OP_HANDSHAKE = 0
