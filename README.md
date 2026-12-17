@@ -36,7 +36,7 @@
 
 ## Instalación
 
-Descarga el instalador `Flix-1.1.4.msi` desde la sección de [Releases](../../releases) y ejecútalo. Incluye todo lo necesario (también el runtime de Java).
+Descarga el instalador `Flix-1.1.4-Setup.exe` desde la sección de [Releases](../../releases) y ejecútalo. Incluye todo lo necesario (también el runtime de Java).
 
 ## Compilar desde el código
 
@@ -53,21 +53,18 @@ powershell -File scripts/fetch-libmpv.ps1
 ./gradlew.bat :app:test
 ```
 
-### Generar el instalador (MSI)
+### Generar el instalador
 
-1. Descarga libmpv (paso 1 de arriba) si aún no lo hiciste; el instalador lo incluye.
-2. Genera el MSI:
-
-   ```powershell
-   ./gradlew.bat :app:packageMsi
-   ```
-
-3. El instalador queda en `app/build/compose/binaries/main/msi/Flix-1.1.4.msi`. Tarda unos minutos y pesa ~130 MB porque incluye el runtime de Java.
-
-Para cambiar la versión edita `packageVersion` en `app/build.gradle.kts`. Para publicarlo en GitHub:
+Instalador de un clic (sin preguntas, por usuario, sin permisos de administrador). Requisitos: libmpv (paso 1 de arriba, el instalador lo incluye) e [Inno Setup 6](https://jrsoftware.org/isdl.php).
 
 ```powershell
-gh release create v1.1.4 app/build/compose/binaries/main/msi/Flix-1.1.4.msi --title "Flix Desktop 1.1.4"
+powershell -File scripts/build-installer.ps1
+```
+
+Queda en `app/build/installer/Flix-1.1.4-Setup.exe` (~100 MB, incluye el runtime de Java). Para cambiar la versión edita `packageVersion` en `app/build.gradle.kts`. Para publicarlo en GitHub:
+
+```powershell
+gh release create v1.1.4 app/build/installer/Flix-1.1.4-Setup.exe --title "Flix Desktop 1.1.4"
 ```
 
 ## Tecnologías
