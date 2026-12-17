@@ -8,6 +8,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import com.flix.music.core.player.PlaybackStatus
 import com.flix.music.core.player.PlayerState
@@ -22,20 +23,25 @@ data class PresenceActivity(
     val track: Track,
     val position: Duration,
     val duration: Duration?,
+    /** When [position] was read, so a delayed update still lands on the right second. */
+    val at: Long = System.currentTimeMillis(),
 )
 
 /**
  * The "now listening" card on the user's profile (Rich Presence), like Spotify's. It talks
  * to the chat app running on this PC through its local pipe, so nothing leaves the machine
- * from here. Everything runs on one background thread; if the chat app is closed or the
+ * from here. Everything runs on one background thread, and quick changes are merged (the chat app ignores more than a few updates in a row, which would leave a stale card); if the chat app is closed or the
  * pipe breaks, updates are dropped quietly and the connection is retried on the next one.
  * Does nothing when [clientId] is blank or outside Windows.
  */
 class RichPresence(private val clientId: String = CLIENT_ID) {
 
-    private val worker = Executors.newSingleThreadExecutor { task -> Thread(task, "flix-rich-presence").apply { isDaemon = true } }
+    private val worker = Executors.newSingleThreadScheduledExecutor { task -> Thread(task, "flix-rich-presence").apply { isDaemon = true } }
     private var pipe: RandomAccessFile? = null
     private var nonce = 0
+    private var wanted: PresenceActivity? = null
+    private var pending: ScheduledFuture<*>? = null
+    private var lastSent = 0L
 
     val isAvailable: Boolean = clientId.isNotBlank() && System.getProperty("os.name").startsWith("Windows")
 
@@ -43,10 +49,18 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
     fun update(activity: PresenceActivity?) {
         if (!isAvailable) return
         worker.execute {
-            runCatching { send(activity) }.onFailure { error ->
-                Log.w(TAG, "Rich presence update failed: ${error.message}")
-                close()
-            }
+            wanted = activity
+            if (pending?.isDone == false) return@execute
+            val wait = (lastSent + MIN_INTERVAL_MILLIS - System.currentTimeMillis()).coerceAtLeast(0)
+            pending = worker.schedule({ flush() }, wait, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun flush() {
+        lastSent = System.currentTimeMillis()
+        runCatching { send(wanted) }.onFailure { error ->
+            Log.w(TAG, "Rich presence update failed: ${error.message}")
+            close()
         }
     }
 
@@ -58,7 +72,7 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
     /** Clears the card and releases the connection; call when Flix quits. */
     fun shutdown() {
         if (!isAvailable) return
-        worker.execute { runCatching { send(null) }; close() }
+        worker.execute { pending?.cancel(false); runCatching { send(null) }; close() }
         worker.shutdown()
         worker.awaitTermination(SHUTDOWN_WAIT_SECONDS, TimeUnit.SECONDS)
     }
@@ -92,8 +106,7 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
 
     private fun activityJson(activity: PresenceActivity): String {
         val track = activity.track
-        val now = System.currentTimeMillis()
-        val start = now - activity.position.inWholeMilliseconds
+        val start = activity.at - activity.position.inWholeMilliseconds
         val end = activity.duration?.let { total -> start + total.inWholeMilliseconds }
         val timestamps = ""","timestamps":{"start":$start${end?.let { ""","end":$it""" } ?: ""}}"""
         val cover = track.largeArtworkUrl ?: track.artworkUrl
@@ -138,6 +151,7 @@ class RichPresence(private val clientId: String = CLIENT_ID) {
         const val CLIENT_ID = "1582973442125209622"
         private const val TAG = "RichPresence"
         private const val FALLBACK_IMAGE = "flix"
+        private const val MIN_INTERVAL_MILLIS = 4_000L
         private const val OP_HANDSHAKE = 0
         private const val OP_FRAME = 1
         private const val HEADER_BYTES = 8
