@@ -46,6 +46,10 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setAutoplay(enabled) }
     }
 
+    fun onRichPresenceChange(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setRichPresence(enabled) }
+    }
+
     fun onRememberPlaybackModesChange(remember: Boolean) {
         viewModelScope.launch { settingsRepository.setRememberPlaybackModes(remember) }
     }

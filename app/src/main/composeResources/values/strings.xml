@@ -320,6 +320,8 @@
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
     <string name="settings_playback">Reproducción</string>
+    <string name="settings_rich_presence">Mostrar lo que escucho</string>
+    <string name="settings_rich_presence_body">Muestra la canción en tu perfil mientras suena (actividad)</string>
     <string name="settings_autoplay">Reproducción automática</string>
     <string name="settings_autoplay_body">Sigue con música parecida al acabar la cola</string>
     <string name="settings_remember_modes">Recordar aleatorio y repetir</string>

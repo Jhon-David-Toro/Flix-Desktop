@@ -42,6 +42,7 @@ import com.flix.music.core.player.PlayerSessionStore
 import com.flix.music.core.player.mpv.MpvEngine
 import com.flix.music.core.player.stream.AudioServer
 import com.flix.music.core.player.stream.NewPipeStreamResolver
+import com.flix.music.core.system.RichPresence
 import com.flix.music.core.system.WindowsAutostart
 import com.flix.music.feature.album.AlbumViewModel
 import com.flix.music.feature.artist.ArtistViewModel
@@ -140,6 +141,8 @@ class AppGraph(val dataDirectory: File = defaultDataDirectory()) {
         onFirstPlay = { track -> applicationScope.launch { runCatching { historyRepository.record(track) } } },
     )
 
+    val richPresence = RichPresence()
+
     private val autostart = WindowsAutostart()
 
     /** Where the music was when Flix last closed. */
@@ -184,6 +187,7 @@ class AppGraph(val dataDirectory: File = defaultDataDirectory()) {
     } as Model
 
     fun close() {
+        richPresence.shutdown()
         player.release()
         audioServer.stop()
         database.close()

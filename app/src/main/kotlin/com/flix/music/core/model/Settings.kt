@@ -12,5 +12,7 @@ data class UserSettings(
     val autoplay: Boolean = true,
     val rememberPlaybackModes: Boolean = false,
     val playbackModes: PlaybackModes? = null,
+    /** Show the song on the user's profile while it plays. */
+    val richPresence: Boolean = true,
     val onboardingCompleted: Boolean = false,
 )

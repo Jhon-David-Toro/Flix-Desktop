@@ -30,6 +30,7 @@ class SettingsRepositoryImpl(
                 autoplay = preferences[AUTOPLAY_KEY] ?: true,
                 rememberPlaybackModes = preferences[REMEMBER_MODES_KEY] ?: false,
                 playbackModes = repeatMode?.let { mode -> PlaybackModes(preferences[SHUFFLE_KEY] ?: false, mode) },
+                richPresence = preferences[RICH_PRESENCE_KEY] ?: true,
                 onboardingCompleted = preferences[ONBOARDING_KEY] ?: false,
             )
         }
@@ -40,6 +41,10 @@ class SettingsRepositoryImpl(
 
     override suspend fun setAutoplay(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[AUTOPLAY_KEY] = enabled }
+    }
+
+    override suspend fun setRichPresence(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[RICH_PRESENCE_KEY] = enabled }
     }
 
     override suspend fun setRememberPlaybackModes(remember: Boolean) {
@@ -60,6 +65,7 @@ class SettingsRepositoryImpl(
     private companion object {
         val THEME_KEY = stringPreferencesKey("theme")
         val AUTOPLAY_KEY = booleanPreferencesKey("autoplay")
+        val RICH_PRESENCE_KEY = booleanPreferencesKey("rich_presence")
         val REMEMBER_MODES_KEY = booleanPreferencesKey("remember_playback_modes")
         val SHUFFLE_KEY = booleanPreferencesKey("shuffle")
         val REPEAT_MODE_KEY = stringPreferencesKey("repeat_mode")

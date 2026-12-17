@@ -31,6 +31,7 @@ import com.flix.music.core.system.MediaKeys
 import com.flix.music.core.system.SingleInstance
 import com.flix.music.core.system.WindowMemoryStore
 import com.flix.music.core.system.WindowsAutostart
+import com.flix.music.core.system.follow
 import com.flix.music.core.system.installFileLogging
 import com.flix.music.core.ui.LocalAppGraph
 import com.flix.music.core.ui.window.FlixTray
@@ -127,6 +128,9 @@ fun main(args: Array<String>) {
                     }
                 }
             }.start()
+            launch {
+                graph.richPresence.follow(graph.player.state, graph.settingsRepository.settings.map { it.richPresence })
+            }
             val startSettings = graph.settingsRepository.settings.first()
             val modes = startSettings.playbackModes
             if (startSettings.rememberPlaybackModes && modes != null) {

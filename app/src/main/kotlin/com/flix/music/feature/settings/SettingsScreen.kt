@@ -37,6 +37,8 @@ import com.flix.music.resources.settings_playback
 import com.flix.music.resources.settings_remember_modes
 import com.flix.music.resources.settings_start_with_windows
 import com.flix.music.resources.settings_start_with_windows_body
+import com.flix.music.resources.settings_rich_presence
+import com.flix.music.resources.settings_rich_presence_body
 import com.flix.music.resources.settings_start_with_windows_unavailable
 import com.flix.music.resources.settings_theme_dark
 import com.flix.music.resources.settings_theme_light
@@ -50,6 +52,7 @@ data class SettingsActions(
     val onThemeChange: (AppTheme) -> Unit = {},
     val onAutoplayChange: (Boolean) -> Unit = {},
     val onRememberPlaybackModesChange: (Boolean) -> Unit = {},
+    val onRichPresenceChange: (Boolean) -> Unit = {},
     val onStartWithWindowsChange: (Boolean) -> Unit = {},
 )
 
@@ -65,6 +68,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, viewModel: SettingsViewModel =
             onThemeChange = viewModel::onThemeChange,
             onAutoplayChange = viewModel::onAutoplayChange,
             onRememberPlaybackModesChange = viewModel::onRememberPlaybackModesChange,
+            onRichPresenceChange = viewModel::onRichPresenceChange,
             onStartWithWindowsChange = viewModel::onStartWithWindowsChange,
         ),
         modifier = modifier,
@@ -142,6 +146,11 @@ fun SettingsContent(
                         enabled = canStartWithWindows,
                     )
                 }
+                SettingsRow(
+                    title = stringResource(Res.string.settings_rich_presence),
+                    subtitle = stringResource(Res.string.settings_rich_presence_body),
+                    onClick = { actions.onRichPresenceChange(!settings.richPresence) },
+                ) { FlixSwitch(checked = settings.richPresence, onCheckedChange = actions.onRichPresenceChange) }
             }
             item(key = "about") {
                 SettingsGroupTitle(stringResource(Res.string.settings_about))
